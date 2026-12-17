@@ -1,6 +1,8 @@
 # Grid-based Distributed Model Predictive Control for Differential Drive/Unicycle Robots
 A ROS and Gazebo simulation package for distributed control of TurtleBot3 robots in industrial environments.
 
+This branch is the ROS 1 (Noetic) version. The ROS 2 Jazzy version, with Gazebo Harmonic, is in the [`jazzy`](https://github.com/antonelloventurino/gridbased_dmpc/tree/jazzy) branch.
+
 ![](demo.gif)
 
 ## External Dependencies:
