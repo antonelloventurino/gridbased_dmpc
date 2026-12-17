@@ -1,51 +1,71 @@
 # Grid-based Distributed Model Predictive Control for Differential Drive/Unicycle Robots
-A ROS and Gazebo simulation package for distributed control of TurtleBot3 robots in industrial environments.
+A ROS 2 and Gazebo simulation package for distributed control of TurtleBot3 robots in industrial environments.
+
+This branch (`jazzy`) ports to ROS 2 Jazzy and Gazebo Harmonic the ROS 1 Noetic package of the `main` branch.
+The control and planning code of the nodes is the one of `main`; only the ROS interface changes.
 
 ![](demo.gif)
 
-## External Dependencies:
+## Packages
+- `gridbased_dmpc`: nodes, launch files, map, Gazebo world and models.
+- `gridbased_dmpc_interfaces`: messages, services and actions used by the nodes.
+
+## System Requirements
+- Ubuntu 24.04 + ROS 2 Jazzy + Gazebo Harmonic (`ros-jazzy-ros-gz`)
+- `nav2_map_server` and `nav2_lifecycle_manager` (`ros-jazzy-navigation2`)
+- `turtlebot3_description` and `turtlebot3_gazebo` for Jazzy
+
+Tested with `turtlebot3_simulations` built from source (branch `jazzy`). The binary packages
+`ros-jazzy-turtlebot3-gazebo` and `ros-jazzy-turtlebot3-description` should work as well.
+
+## External Dependencies
 - numpy
 - cvxpy
 - scipy
 
-Install Python dependencies with:
+Install the Python dependencies with:
 ```
 pip3 install -r requirements.txt
 ```
 
-## System Requirements:
-- Ubuntu 20.04 + ROS Noetic (recommended, tested stable)
+## Build Instructions
+```
+mkdir -p ~/ros2_ws/src
+cd ~/ros2_ws/src
+git clone -b jazzy https://github.com/antonelloventurino/gridbased_dmpc.git
+cd ~/ros2_ws
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-up-to gridbased_dmpc
+source install/setup.bash
+```
+If `turtlebot3_gazebo` is built from source, source its workspace before building.
 
-## Build Instructions:
+## Running the Simulation
+The following command launches a simulation with three TurtleBot3 robots navigating a 3D industrial environment
+using distributed model predictive control:
 ```
-cd ~/catkin_ws
-catkin_make --only-pkg-with-deps gridbased_dmpc
+ros2 launch gridbased_dmpc main_multi.launch.py
 ```
+Options: `gui:=false` runs Gazebo without its window, `rviz:=false` does not start RViz.
+The models of the factory and of the TurtleBot3 are added to `GZ_SIM_RESOURCE_PATH` by the launch file.
 
-## Configuration:
-Use this command to open _.bashrc_ file:
-- ``` gedit ~/.bashrc ```
-
-Make sure the following code exists in your `~/.bashrc` file or export them in terminal:
+If the robots are not spawned and the log repeats `Requesting list of world names`, the Gazebo processes do not
+discover each other on the network interface (VPN, Docker bridges). Run on the loopback interface:
 ```
-source /opt/ros/noetic/setup.bash
-source ~/catkin_ws/devel/setup.bash
-```
-Add the _models_ directory to Gazebo's model path (only required once):
-```
-rospack profile
-PACKAGE_PATH=$(rospack find gridbased_dmpc)
-echo "export GAZEBO_MODEL_PATH=\$GAZEBO_MODEL_PATH:$PACKAGE_PATH/models" >> ~/.bashrc
-source ~/.bashrc
-```
-
-## Running the Simulation:
-The following command launches a simulation with three TurtleBot3 robots navigating a 3D industrial environment using distributed model predictive control:
-```
-roslaunch gridbased_dmpc main_multi.launch
+export GZ_IP=127.0.0.1
 ```
 
-## Citing this Work:
+## Differences from the ROS 1 package
+- Gazebo Harmonic replaces Gazebo Classic. The robot is the TurtleBot3 model of `turtlebot3_gazebo`; the launch file
+  puts its topics and frames in the namespace `tb3_<i>`. The odometry is the pose of the robot in the world, as with
+  `odometrySource = world` in the ROS 1 package (OdometryPublisher system).
+- The world adds a ground plane, which Gazebo Classic took from `empty_world.launch`.
+- `local_gb_mpc` waits for `/oscs_service` without the 60 s timeout of the ROS 1 node: the service exists only after
+  the global planner has received the first odometry, and Gazebo Harmonic can take longer to start.
+- The action server of `local_gb_mpc` keeps the behaviour of the ROS 1 `SimpleActionServer`: a new goal preempts the
+  goal being executed.
+
+## Citing this Work
 If you find this software useful for your research or development, please cite the following works:
 - A. Venturino, L. Filice, G. Mezzatesta, F. Tedesco and G. Franzè, "Coordination of fleets of autonomous vehicles for logistics operations in industrial environments: a grid based receding horizon control approach," TechRxiv, December 10, 2024, doi: [10.36227/techrxiv.173386516.60845320/v1](https://doi.org/10.36227/techrxiv.173386516.60845320/v1).
 ```
@@ -72,11 +92,11 @@ If you find this software useful for your research or development, please cite t
 }
 ```
 
-## License:
+## License
 This project is licensed under the BSD 3-Clause License - see the [LICENSE](LICENSE) file for details.
 
-## Contact Information:
+## Contact Information
 [Antonello Venturino](http://antonelloventurino.me/en/contact-me/)\
 Emails:
-- posta (at) antonelloventurino (.) me 
+- posta (at) antonelloventurino (.) me
 - antonello (.) venturino (at) unical (.) it

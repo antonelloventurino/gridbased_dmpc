@@ -1,190 +1,140 @@
+"""Industrial environment in Gazebo Harmonic with a fleet of TurtleBot3 controlled by the grid-based DMPC."""
 import os
 
-from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, AppendEnvironmentVariable
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, TextSubstitution
-from launch_ros.actions import Node
-from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch_ros.substitutions import FindPackageShare
 from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import (AppendEnvironmentVariable, DeclareLaunchArgument, GroupAction,
+                            IncludeLaunchDescription, OpaqueFunction)
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node, PushRosNamespace
 
-def generate_launch_description():
-    # Dichiarazione degli argomenti di lancio
-    launch_arguments = [
-        DeclareLaunchArgument('gui', default_value='true'),
-        DeclareLaunchArgument('model', default_value='waffle'),
-        DeclareLaunchArgument('number_tb3s', default_value='3'),
-        DeclareLaunchArgument('Ts_robot', default_value='0.5'),
-        DeclareLaunchArgument('lidar_update_rate', default_value='2'),
-        DeclareLaunchArgument('v_max', default_value='0.26'),
-        DeclareLaunchArgument('w_max', default_value='1.82'),
-        DeclareLaunchArgument('inflate_radius', default_value='0.1'),
-        DeclareLaunchArgument('map_resolution', default_value='0.05'),
-        DeclareLaunchArgument('increment', default_value='12'),
-        DeclareLaunchArgument('min_distance', default_value='0.01'),
-        DeclareLaunchArgument('fq_update_global_path', default_value='0.5'),
-        DeclareLaunchArgument('fs_scheduler', default_value='0.5')
-    ]
+ARGUMENTS = {
+    'gui': 'true',
+    'rviz': 'true',
+    'model': 'waffle',
+    'number_tb3s': '3',
+    'Ts_robot': '0.5',  # Sampling time
+    'lidar_update_rate': '2',  # Ts^-1
+    'v_max': '0.26',  # Maximum linear velocity
+    'w_max': '1.82',  # Maximum angular velocity
+    'inflate_radius': '0.1',  # R_F
+    'map_resolution': '0.05',  # Delta r
+    'increment': '12',  # R / (Delta r)
+    'min_distance': '0.01',
+    'fq_update_global_path': '0.5',  # f_{GP}
+    'fs_scheduler': '0.5',  # f_{Sc}
+}
 
-    """
-    # Gazebo: mondo e configurazioni
+# initial poses of the robots, as in the ROS 1 package
+POSES = [(0.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 2.0, 0.0, 0.0)]
+
+
+def launch_setup(context):
+    def arg(name):
+        return LaunchConfiguration(name).perform(context)
+
+    pkg = get_package_share_directory('gridbased_dmpc')
+    sim_time = {'use_sim_time': True}
+    number_tb3s = int(arg('number_tb3s'))
+    if number_tb3s > len(POSES):
+        raise RuntimeError('number_tb3s = %d, but only %d initial poses are defined' % (number_tb3s, len(POSES)))
+
+    gz_args = '-r ' + os.path.join(pkg, 'worlds', 'industry.world')
+    if arg('gui').lower() != 'true':
+        gz_args = '-s ' + gz_args
     gazebo = IncludeLaunchDescription(
-       PythonLaunchDescriptionSource([
-           PathJoinSubstitution([FindPackageShare('gazebo_ros'), 'launch', 'gazebo.launch.py'])
-       ]),
-       launch_arguments={
-           'world': PathJoinSubstitution([
-               FindPackageShare('gridbased_dmpc'), 'worlds', 'industry.world'
-           ]),
-           'paused': 'false',
-           'use_sim_time': 'true',
-           'gui': LaunchConfiguration('gui'),
-           'headless': 'false',
-           'debug': 'false'
-       }.items()
-    )"""
-    
-    # Ottieni la directory del tuo pacchetto con il mondo
-    world_path = os.path.join(
-        get_package_share_directory('gridbased_dmpc'),
-        'worlds',
-        'industry.world'
-    )
-
-    # Percorso al pacchetto ros_gz_sim
-    ros_gz_sim_path = get_package_share_directory('ros_gz_sim')
-
-    # Comando per avviare il mondo con gz_sim (Harmonic)
-    gzserver = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            os.path.join(ros_gz_sim_path, 'launch', 'gz_sim.launch.py')
-        ),
-        launch_arguments={
-            'gz_args': f'-r -s -v4 {world_path}',
-            'on_exit_shutdown': 'true'
-        }.items()
-    )
+            os.path.join(get_package_share_directory('ros_gz_sim'), 'launch', 'gz_sim.launch.py')),
+        launch_arguments={'gz_args': gz_args, 'on_exit_shutdown': 'true'}.items())
 
-    # Client grafico opzionale
-    gzclient = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(ros_gz_sim_path, 'launch', 'gz_sim.launch.py')
-        ),
-        launch_arguments={
-            'gz_args': '-g -v4',
-            'on_exit_shutdown': 'true'
-        }.items()
-    )
+    clock_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        name='clock_bridge',
+        arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'],
+        output='screen')
 
-    # Aggiunge la directory dei modelli (opzionale se usi modelli custom)
-    set_gz_resource_path = AppendEnvironmentVariable(
-        'GZ_SIM_RESOURCE_PATH',
-        os.path.join(
-            get_package_share_directory('gridbased_dmpc'),
-            'models'
-        )
-    )
-
-    # Nodo del map server
     map_server = Node(
         package='nav2_map_server',
         executable='map_server',
         name='map_server',
-        parameters=[{
-            'yaml_filename': PathJoinSubstitution([FindPackageShare('gridbased_dmpc'), 'maps', 'map.yaml'])
-        }],
-        output='screen'
-    )
+        parameters=[{'yaml_filename': os.path.join(pkg, 'maps', 'map.yaml')}, sim_time],
+        output='screen')
+    map_lifecycle = Node(
+        package='nav2_lifecycle_manager',
+        executable='lifecycle_manager',
+        name='lifecycle_manager_map',
+        parameters=[{'autostart': True, 'node_names': ['map_server']}, sim_time],
+        output='screen')
 
-    # Nodo di RViz
-    rviz = Node(
-        package='rviz2',
-        executable='rviz2',
-        name='rviz',
-        arguments=['-d', PathJoinSubstitution([FindPackageShare('gridbased_dmpc'), 'rviz', 'multi_tb3.rviz'])],
-        output='screen'
-    )
-
-    # Nodi personalizzati del pacchetto gridbased_dmpc
     global_planner = Node(
         package='gridbased_dmpc',
         executable='global_planner',
         name='global_planner',
-        parameters=[
-            {'min_distance': LaunchConfiguration('min_distance')},
-            {'fq_update_global_path': LaunchConfiguration('fq_update_global_path')},
-            {'increment': LaunchConfiguration('increment')},
-            {'number_tb3s': LaunchConfiguration('number_tb3s')},
-            {'inflate_radius': LaunchConfiguration('inflate_radius')}
-        ],
-        output='screen'
-    )
+        parameters=[{'min_distance': float(arg('min_distance')),
+                     'fq_update_global_path': float(arg('fq_update_global_path')),
+                     'increment': int(arg('increment')),
+                     'number_tb3s': number_tb3s,
+                     'inflate_radius': float(arg('inflate_radius'))},
+                    sim_time],
+        output='screen')
 
     offline_set_computation = Node(
         package='gridbased_dmpc',
         executable='offline_set_computation',
         name='offline_set_computation',
-        parameters=[
-            {'increment': LaunchConfiguration('increment')},
-            {'map_resolution': LaunchConfiguration('map_resolution')},
-            {'min_distance': LaunchConfiguration('min_distance')},
-            {'Ts_robot': LaunchConfiguration('Ts_robot')},
-            {'v_max': LaunchConfiguration('v_max')},
-            {'w_max': LaunchConfiguration('w_max')}
-        ],
-        output='screen'
-    )
+        parameters=[{'increment': int(arg('increment')),
+                     'map_resolution': float(arg('map_resolution')),
+                     'min_distance': float(arg('min_distance')),
+                     'Ts_robot': float(arg('Ts_robot')),
+                     'v_max': float(arg('v_max')),
+                     'w_max': float(arg('w_max'))},
+                    sim_time],
+        output='screen')
 
     scheduler = Node(
         package='gridbased_dmpc',
         executable='fake_scheduler',
         name='scheduler',
-        parameters=[
-            {'number_tb3s': LaunchConfiguration('number_tb3s')},
-            {'fs_scheduler': LaunchConfiguration('fs_scheduler')}
-        ],
-        output='screen'
-    )
+        parameters=[{'number_tb3s': number_tb3s,
+                     'fs_scheduler': float(arg('fs_scheduler'))},
+                    sim_time],
+        output='screen')
 
-    # Gruppi per ogni TurtleBot3
-    tb3_groups = []
-    for i in range(1, 4):  # Tre TurtleBot3
-        tb3_groups.append(
-            GroupAction([
-                IncludeLaunchDescription(
-                    PythonLaunchDescriptionSource([
-                        PathJoinSubstitution([FindPackageShare('gridbased_dmpc'), 'launch', 'tb3_sim.launch.py'])
-                    ]),
-                    launch_arguments={
-                        'model': LaunchConfiguration('model'),
-                        'tb3_id': TextSubstitution(text=str(i)),
-                        'tf_prefix': TextSubstitution(text=f'tb3_{i}'),
-                        'x': '0.0',
-                        'y': TextSubstitution(text=str((i - 1) * 1.0)),
-                        'z': '0.0',
-                        'yaw': '0.0',
-                        'min_distance': LaunchConfiguration('min_distance'),
-                        'increment': LaunchConfiguration('increment'),
-                        'Ts_robot': LaunchConfiguration('Ts_robot'),
-                        'lidar_update_rate': LaunchConfiguration('lidar_update_rate'),
-                        'v_max': LaunchConfiguration('v_max'),
-                        'w_max': LaunchConfiguration('w_max'),
-                        'map_resolution': LaunchConfiguration('map_resolution'),
-                        'number_tb3s': LaunchConfiguration('number_tb3s'),
-                        'inflate_radius': LaunchConfiguration('inflate_radius')
-                    }.items()
-                )
-            ])
-        )
+    actions = [gazebo, clock_bridge, map_server, map_lifecycle, global_planner, offline_set_computation, scheduler]
 
-    return LaunchDescription(launch_arguments + [
-        set_gz_resource_path,
-        gzserver,
-        #gzclient,
-        map_server,
-        rviz,
-        global_planner,
-        offline_set_computation,
-        scheduler
-    ] + tb3_groups)
+    if arg('rviz').lower() == 'true':
+        actions.append(Node(
+            package='rviz2',
+            executable='rviz2',
+            name='rviz',
+            arguments=['-d', os.path.join(pkg, 'rviz', 'multi_tb3.rviz')],
+            parameters=[sim_time],
+            output='screen'))
 
+    passed = ['model', 'min_distance', 'increment', 'Ts_robot', 'lidar_update_rate', 'v_max', 'w_max',
+              'map_resolution', 'number_tb3s', 'inflate_radius']
+    for i in range(1, number_tb3s + 1):
+        x, y, z, yaw = POSES[i - 1]
+        robot_args = {name: arg(name) for name in passed}
+        robot_args.update({'tb3_id': str(i), 'tf_prefix': 'tb3_%d' % i,
+                           'x': str(x), 'y': str(y), 'z': str(z), 'yaw': str(yaw)})
+        actions.append(GroupAction([
+            PushRosNamespace('tb3_%d' % i),
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(os.path.join(pkg, 'launch', 'tb3_sim.launch.py')),
+                launch_arguments=robot_args.items()),
+        ]))
+
+    return actions
+
+
+def generate_launch_description():
+    pkg = get_package_share_directory('gridbased_dmpc')
+    models = [os.path.join(pkg, 'models'),
+              os.path.join(get_package_share_directory('turtlebot3_gazebo'), 'models')]
+    return LaunchDescription(
+        [DeclareLaunchArgument(name, default_value=value) for name, value in ARGUMENTS.items()]
+        + [AppendEnvironmentVariable('GZ_SIM_RESOURCE_PATH', path) for path in models]
+        + [OpaqueFunction(function=launch_setup)])

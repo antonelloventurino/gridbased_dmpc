@@ -1,31 +1,24 @@
 <?xml version="1.0" ?>
-<sdf version="1.7">
+<sdf version="1.6">
   <model name="industry_moving_obstacles">
-    <static>false</static> <!-- Cambiato a false per supportare il movimento -->
+    <static>true</static>
     <link name="link">
       <collision name="collision">
         <geometry>
           <mesh>
-            <uri>model://industry_moving_obstacles/meshes/industry_moving_obstacles.obj</uri>
             <scale>1 1 1</scale>
+            <uri>model://industry_moving_obstacles/meshes/industry_moving_obstacles.obj</uri>
           </mesh>
         </geometry>
       </collision>
       <visual name="visual">
         <geometry>
           <mesh>
-            <uri>model://industry_moving_obstacles/meshes/industry_moving_obstacles.obj</uri>
             <scale>1 1 1</scale>
+            <uri>model://industry_moving_obstacles/meshes/industry_moving_obstacles.obj</uri>
           </mesh>
         </geometry>
-        <material>
-          <script>
-            <uri>file://media/materials/scripts/gazebo.material</uri>
-            <name>Gazebo/Orange</name>
-          </script>
-        </material>
       </visual>
     </link>
   </model>
 </sdf>
-
