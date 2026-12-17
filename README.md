@@ -13,10 +13,9 @@ The control and planning code of the nodes is the one of `main`; only the ROS in
 ## System Requirements
 - Ubuntu 24.04 + ROS 2 Jazzy + Gazebo Harmonic (`ros-jazzy-ros-gz`)
 - `nav2_map_server` and `nav2_lifecycle_manager` (`ros-jazzy-navigation2`)
-- `turtlebot3_description` and `turtlebot3_gazebo` for Jazzy
+- `turtlebot3_gazebo` for Jazzy (robot SDF and URDF)
 
-Tested with `turtlebot3_simulations` built from source (branch `jazzy`). The binary packages
-`ros-jazzy-turtlebot3-gazebo` and `ros-jazzy-turtlebot3-description` should work as well.
+Tested with `turtlebot3_simulations` built from source (branch `jazzy`).
 
 ## External Dependencies
 - numpy

@@ -112,8 +112,7 @@ def launch_robot(context):
         parameters=[sim_time],
         output='screen')
 
-    urdf = os.path.join(get_package_share_directory('turtlebot3_description'), 'urdf',
-                        'turtlebot3_%s.urdf' % model)
+    urdf = os.path.join(get_package_share_directory('turtlebot3_gazebo'), 'urdf', 'turtlebot3_%s.urdf' % model)
     with open(urdf) as f:
         robot_description = f.read()
     robot_state_publisher = Node(
