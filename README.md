@@ -63,6 +63,10 @@ export GZ_IP=127.0.0.1
   the global planner has received the first odometry, and Gazebo Harmonic can take longer to start.
 - The action server of `local_gb_mpc` keeps the behaviour of the ROS 1 `SimpleActionServer`: a new goal preempts the
   goal being executed.
+- When a robot updates the grid graph with its LiDAR scan, the global planner keeps the vertices occupied by all the
+  robots, the robot that produced the scan included. In the ROS 1 package only the vertices of the other robots were
+  kept: an obstacle seen within about 0.4 m of a robot removed the vertex of the robot itself, A* had no start vertex
+  and the robot stayed still.
 
 ## Citing this Work
 If you find this software useful for your research or development, please cite the following works:

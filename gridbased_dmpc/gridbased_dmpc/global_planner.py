@@ -229,7 +229,9 @@ class GlobalPlanner(Node):
                 candidate_point_segments.append(points_segment)
                 candidate_node_segments.append(cells_segment)
 
-        for tb3_neighbor in self.tb3s.difference({tb3_id + 1}):
+        # The vertices occupied by the robots are never removed, including the vertex of the robot that
+        # produced the scan: otherwise A* has no start vertex and the robot stays still.
+        for tb3_neighbor in self.tb3s:
             if np.linalg.norm(np.array(self.p0[tb3_id]) - np.array(self.p0[tb3_neighbor - 1])) > max_range:
                 pass
             vertices_neighbor = {self.find_vertex(self.p0[tb3_neighbor - 1])}
