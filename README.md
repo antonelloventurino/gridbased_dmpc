@@ -2,7 +2,8 @@
 A ROS 2 and Gazebo simulation package for distributed control of TurtleBot3 robots in industrial environments.
 
 This branch (`jazzy`) ports to ROS 2 Jazzy and Gazebo Harmonic the ROS 1 Noetic package of the `main` branch.
-The control and planning code of the nodes is the one of `main`; only the ROS interface changes.
+The control and planning code of the nodes is the one of `main`, except for the graph update listed in
+[Differences from the ROS 1 package](#differences-from-the-ros-1-package).
 
 ![](demo.gif)
 
