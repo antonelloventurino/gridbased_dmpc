@@ -49,15 +49,21 @@ roslaunch gridbased_dmpc main_multi.launch
 
 ## Citing this Work:
 If you find this software useful for your research or development, please cite the following works:
-- A. Venturino, L. Filice, G. Mezzatesta, F. Tedesco and G. Franzè, "Coordination of fleets of autonomous vehicles for logistics operations in industrial environments: a grid based receding horizon control approach," TechRxiv, December 10, 2024, doi: [10.36227/techrxiv.173386516.60845320/v1](https://doi.org/10.36227/techrxiv.173386516.60845320/v1).
+- A. Venturino, L. Filice, G. Mezzatesta, F. Tedesco and G. Franzè, "Coordination of fleets of autonomous vehicles for logistics operations in industrial environments: a grid-based receding horizon control approach," *IEEE Transactions on Automation Science and Engineering*, vol. 22, pp. 21083-21097, 2025, doi: [10.1109/TASE.2025.3609637](https://doi.org/10.1109/TASE.2025.3609637).
 ```
-@article{venturino2024coordination,
-    author = {Antonello Venturino and Luigino Filice and Giovanni Mezzatesta and Francesco Tedesco and Giuseppe Franzè},
-    title = {Coordination of fleets of autonomous vehicles for logistics operations in industrial environments: a grid based receding horizon control approach},
-    journal = {TechRxiv},
-    year = {2024},
-    month = {December},
-    doi = {10.36227/techrxiv.173386516.60845320/v1}
+@ARTICLE{Venturino2025Coordination,
+author={Venturino, Antonello and Filice, Luigino and Mezzatesta, Giovanni and Tedesco, Francesco and Franzè, Giuseppe},
+title={Coordination of fleets of autonomous vehicles for logistics operations in industrial environments: a grid-based receding horizon control approach},
+journal={IEEE Transactions on Automation Science and Engineering},
+booktitle={},
+year={2025},
+volume={22},
+number={},
+pages={21083-21097},
+doi={10.1109/TASE.2025.3609637},
+publisher={},
+month={},
+note={}
 }
 ```
 - A. Venturino, L. Filice and G. Franzè, "Grid-Based Receding Horizon Control for Unicycle Robots Under Logistic Operations," 2024 IEEE 29th International Conference on Emerging Technologies and Factory Automation (ETFA), Padova, Italy, 2024, pp. 1-7, doi: [10.1109/ETFA61755.2024.10710915](https://doi.org/10.1109/ETFA61755.2024.10710915).
