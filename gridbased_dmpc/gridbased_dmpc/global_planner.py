@@ -482,9 +482,11 @@ class GlobalPlanner(Node):
 
                 self.semaphore_graph.acquire()
                 computed = False
+                previous_path = self.shortest_paths[tb3_i]
                 self.shortest_paths[tb3_i] = {}
                 try:
-                    self.shortest_paths[tb3_i] = self.g.a_star_with_constraints(v0, vf, self.shortest_paths)
+                    self.shortest_paths[tb3_i] = self.g.a_star_with_constraints(v0, vf, self.shortest_paths,
+                                                                                previous_path=previous_path)
                     computed = True
                 except KeyError:
                     self.get_logger().warn(traceback.format_exc())
