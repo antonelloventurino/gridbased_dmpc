@@ -13,9 +13,9 @@ workers. The robots plan on a common grid graph, which is updated online with th
 computes its own control input with a receding horizon controller whose sets are computed offline in closed form.
 As a consequence, every control step requires little computation and memory.
 
-![Three TurtleBot3 robots in the Gazebo factory and in RViz](demo.gif)
+[![Three TurtleBot3 robots in the Gazebo factory and in RViz](demo.gif)](https://youtu.be/qxSR5yKBJ-w)
 
-Experimental validation with real robots: [video](https://youtu.be/fMfCWWTYCxM).
+Videos: [simulation in ROS 2 and Gazebo](https://youtu.be/qxSR5yKBJ-w), [experimental validation with real robots](https://youtu.be/fMfCWWTYCxM).
 
 ## How it works
 
